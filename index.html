@@ -1,220 +1,379 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Schnoplet's Cozy Portfolio</title>
-
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Schnoplet — Cozy Town Portfolio</title>
 <style>
-body{
-margin:0;
-overflow:hidden;
-background:#2f6f3e;
-font-family:monospace;
-}
+  :root{
+    --bg:#2f6f3e;
+    --grass:#3b7a4a;
+    --ui-bg:#f7e7b6;
+    --ui-border:#5c3a1e;
+    --ink:#221a12;
+    --accent:#8a5cff;
+    --paper:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="%23f7e7b6"/><path d="M0 0 L32 0 L32 32 L0 32 Z" fill="%23f7e7b6" /></svg>');
+  }
 
-canvas{
-display:block;
-}
-
-#dialog{
-position:absolute;
-bottom:20px;
-left:50%;
-transform:translateX(-50%);
-width:600px;
-background:#f7e7b6;
-border:6px solid #5c3a1e;
-border-radius:10px;
-padding:15px;
-display:none;
-box-shadow:0 0 20px rgba(0,0,0,0.4);
-}
-
-#dialog h2{
-margin-top:0;
-}
-
-button{
-margin-top:10px;
-background:#5c3a1e;
-color:white;
-border:none;
-padding:6px 12px;
-cursor:pointer;
-}
-
-button:hover{
-background:#7a4a25;
-}
-
-#title{
-position:absolute;
-top:20px;
-left:50%;
-transform:translateX(-50%);
-font-size:28px;
-color:white;
-text-shadow:2px 2px black;
-}
+  html,body{height:100%;margin:0; background:linear-gradient(#183, #133); font-family: "Courier New", Courier, monospace; -webkit-font-smoothing: none; }
+  #wrap{position:fixed;inset:0;display:flex;align-items:stretch;justify-content:center;overflow:hidden;}
+  canvas{display:block; image-rendering: pixelated; image-rendering: crisp-edges;}
+  #hud{
+    position:fixed;left:18px;top:18px;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;color:white;font-size:13px;
+    display:flex;gap:8px;align-items:center;
+  }
+  #hud input{background:rgba(255,255,255,0.9);border-radius:6px;border:2px solid #fff;padding:6px 8px;font-size:12px;width:140px}
+  #hud button{background:var(--ui-border);color:white;border:none;padding:6px 8px;border-radius:6px;cursor:pointer}
+  #title{position:fixed;top:18px;left:50%;transform:translateX(-50%);color:white;font-weight:700;text-shadow:2px 2px 0 #000;padding:6px 12px;border-radius:8px;background:rgba(0,0,0,0.18)}
+  /* dialog (Stardew inspired) */
+  #dialog {
+    position:fixed;left:50%;transform:translateX(-50%);bottom:26px;width:760px;max-width:94vw;background:var(--ui-bg);
+    border:6px solid var(--ui-border);border-radius:12px;padding:12px 14px;box-shadow:0 10px 40px rgba(0,0,0,.5);display:none;
+  }
+  #dialog .head{display:flex;align-items:center;gap:12px}
+  #dialog h3{margin:0;color:var(--ink);font-size:18px}
+  #dialog p{margin:8px 0 0 0;color:var(--ink);font-size:13px;line-height:1.35}
+  .row{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .btn{background:var(--ui-border);color:white;border:none;padding:7px 10px;border-radius:6px;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--ui-border);border:2px solid var(--ui-border)}
+  /* project list style */
+  .projects{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .proj{
+    background:linear-gradient(180deg,#fff,#f2ecc9);
+    border:3px solid #b08b4b;padding:8px;border-radius:8px;width:calc(33% - 6px);min-width:170px;box-sizing:border-box;
+    cursor:pointer;display:flex;flex-direction:column;gap:6px;
+  }
+  .proj h4{margin:0;font-size:13px;color:#2b2b2b}
+  .proj p{margin:0;font-size:12px;color:#3a3a3a;opacity:0.9}
+  .meta{font-size:12px;color:#5c3a1e;display:flex;justify-content:space-between;align-items:center}
+  .small{font-size:11px;color:#6b6b6b}
+  /* little pixel building labels */
+  .label{position:absolute;padding:6px 8px;background:rgba(0,0,0,0.45);color:white;border-radius:6px;font-size:12px;pointer-events:none}
+  footer{position:fixed;right:18px;bottom:18px;color:white;font-size:12px;opacity:0.9}
+  /* responsiveness */
+  @media (max-width:900px){ .proj{width:calc(50% - 8px)} }
+  @media (max-width:520px){ .proj{width:100%} #hud input{width:96px} }
 </style>
-
 </head>
-
 <body>
+<div id="wrap">
+  <canvas id="map"></canvas>
+  <div id="hud">
+    <div>GitHub</div>
+    <input id="ghuser" placeholder="github username" value="schnoplet" />
+    <button id="loadGh">Load</button>
+    <button id="nightToggle">Night</button>
+  </div>
+  <div id="title">Cozy Town — Click a building</div>
 
-<div id="title">Schnoplet's Cozy Farm Portfolio</div>
+  <div id="dialog" role="dialog" aria-hidden="true">
+    <div class="head">
+      <img id="dlgIcon" src="" alt="" width="48" height="48" style="image-rendering:pixelated;border:2px solid #c59a5f;border-radius:6px"/>
+      <div>
+        <h3 id="dlgTitle">Building</h3>
+        <div class="small" id="dlgSubtitle">What you'll find here</div>
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn ghost" onclick="closeDialog()">Close</button>
+    </div>
 
-<canvas id="game"></canvas>
+    <p id="dlgText">Some text about this building.</p>
 
-<div id="dialog">
-<h2 id="dialogTitle"></h2>
-<p id="dialogText"></p>
-<button onclick="closeDialog()">Close</button>
+    <div id="workshopArea" style="display:none">
+      <div class="row" style="margin-top:12px">
+        <div style="flex:1">
+          <input id="usernameSmall" placeholder="username" style="padding:6px;border-radius:6px;border:2px solid #dfd4b0;width:220px" />
+        </div>
+        <div><button id="reloadRepos" class="btn">Refresh repos</button></div>
+      </div>
+      <div id="reposWrap" style="margin-top:10px">
+        <div class="small" id="repoStatus">Loading repos…</div>
+        <div class="projects" id="projects"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="label" class="label" style="display:none"></div>
+
+  <footer>Cozy vibes • pixel-ish UI</footer>
 </div>
 
 <script>
+/* ---------------------------
+   Tiny pixel-ish town renderer
+   --------------------------- */
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = Math.min(window.innerWidth, 1400);
+let H = canvas.height = Math.min(window.innerHeight, 820);
+window.addEventListener('resize', ()=>{ W = canvas.width = Math.min(window.innerWidth,1400); H = canvas.height = Math.min(window.innerHeight,820); draw(); });
 
-const canvas = document.getElementById("game")
-const ctx = canvas.getContext("2d")
+ctx.imageSmoothingEnabled = false;
 
-canvas.width = window.innerWidth
-canvas.height = window.innerHeight
+// palette
+const palette = {
+  roof:'#8b3a2c', roof2:'#c46b2d',
+  wall:'#e6d9c6', wall2:'#cdbb9d',
+  door:'#4b2b1a', window:'#2b6eff', water:'#3b99d9'
+};
 
-const tile = 64
-
-const player = {
-x:400,
-y:300,
-speed:4
-}
-
-const keys = {}
-
-document.addEventListener("keydown",e=>{
-keys[e.key.toLowerCase()] = true
-})
-
-document.addEventListener("keyup",e=>{
-keys[e.key.toLowerCase()] = false
-})
-
+// town map bounds (simple static layout)
 const buildings = [
+  {id:'workshop', name:'Workshop', x:260,y:120,w:140,h:110, color:'#8a5cff', subtitle:'Projects', page:null},
+  {id:'house', name:'House', x:60,y:220,w:120,h:96, color:'#c46b2d', subtitle:'About Me', page:null},
+  {id:'gallery', name:'Gallery', x:420,y:260,w:130,h:96, color:'#d191f7', subtitle:'Art & Screenshots', page:null},
+  {id:'library', name:'Library', x:680,y:100,w:140,h:96, color:'#6b9bd1', subtitle:'Writings', page:null},
+  {id:'tavern', name:'Tavern', x:880,y:260,w:150,h:110, color:'#d87c5a', subtitle:'Blog & Ramble', page:null},
+  {id:'dock', name:'Dock', x:240,y:420,w:360,h:92, color:'#3b99d9', subtitle:'Small experiments', page:null},
+  {id:'garden', name:'Garden', x:760,y:420,w:120,h:72, color:'#4caf50', subtitle:'Skills', page:null}
+];
 
-{
-name:"House",
-x:200,
-y:200,
-color:"#c46b2d",
-title:"About Me",
-text:"Hey I'm Schnoplet. I build weird tech projects, games, and experiments."
-},
+// helper: draw a chunky pixel-border building
+function drawBuilding(b){
+  // base shadow
+  ctx.fillStyle='rgba(0,0,0,0.12)';
+  ctx.fillRect(b.x+6, b.y + b.h - 6, b.w, 8);
 
-{
-name:"Workshop",
-x:500,
-y:200,
-color:"#8a5cff",
-title:"Projects",
-text:"AI experiments, cozy games, CV2 tools, and random internet chaos."
-},
+  // body
+  ctx.fillStyle = b.color;
+  roundRect(ctx, b.x, b.y, b.w, b.h, 8, true);
 
-{
-name:"Mailbox",
-x:800,
-y:300,
-color:"#ff5252",
-title:"Contact",
-text:"Discord: schnoplet\nEmail: schnoplet@email.com"
-},
+  // roof
+  ctx.fillStyle = shade(b.color, -12);
+  ctx.fillRect(b.x, b.y, b.w, 20);
 
-{
-name:"Garden",
-x:300,
-y:450,
-color:"#4caf50",
-title:"Skills",
-text:"Python, JS, game dev, AI projects, creative coding."
-},
-
-{
-name:"Coop",
-x:650,
-y:450,
-color:"#ffd54f",
-title:"Fun Facts",
-text:"I like rain jazz vibes, cozy pixel games, and building strange tech."
+  // windows & door
+  ctx.fillStyle = '#f7e7b6'; // trim
+  ctx.fillRect(b.x + 12, b.y + 30, 36, 22);
+  ctx.fillRect(b.x + b.w - 52, b.y + 30, 36, 22);
+  ctx.fillStyle='#2b6eff'; ctx.fillRect(b.x + 16, b.y + 34, 10, 10);
+  ctx.fillRect(b.x + b.w - 48, b.y + 34, 10, 10);
+  // door
+  ctx.fillStyle='#5c3a1e'; ctx.fillRect(b.x + (b.w/2 - 18), b.y + b.h - 44, 36, 40);
+  // label
+  ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.font='14px monospace';
+  ctx.fillText(b.name, b.x+8, b.y + b.h + 18);
 }
 
-]
-
-function openDialog(title,text){
-
-document.getElementById("dialogTitle").innerText = title
-document.getElementById("dialogText").innerText = text
-document.getElementById("dialog").style.display="block"
-
+// draw ground tiles / grass and paths
+function drawBackground(){
+  // sky
+  ctx.fillStyle = '#8cd984';
+  ctx.fillRect(0,0,W,H);
+  // grass patches (tiled look)
+  const tile = 32;
+  ctx.globalAlpha = 0.14;
+  for(let gx=0; gx < Math.ceil(W / tile)+2; gx++){
+    for(let gy=0; gy < Math.ceil(H / tile)+2; gy++){
+      if((gx + gy) % 2 === 0){
+        ctx.fillStyle = '#2f6f3e';
+        ctx.fillRect(gx*tile, gy*tile, tile-4, tile-4);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  // path
+  ctx.fillStyle='#d1b899';
+  roundRect(ctx, 200, 340, 560, 80, 18, true);
+  // small lake
+  ctx.fillStyle = palette.water;
+  roundRect(ctx, 40, 420, 160, 84, 12, true);
 }
 
-function closeDialog(){
-document.getElementById("dialog").style.display="none"
-}
-
-canvas.addEventListener("click",()=>{
-
-for(let b of buildings){
-
-let dx = player.x - b.x
-let dy = player.y - b.y
-let dist = Math.sqrt(dx*dx + dy*dy)
-
-if(dist < 80){
-openDialog(b.title,b.text)
-}
-
-}
-
-})
-
-function update(){
-
-if(keys["w"]) player.y -= player.speed
-if(keys["s"]) player.y += player.speed
-if(keys["a"]) player.x -= player.speed
-if(keys["d"]) player.x += player.speed
-
-}
-
+// main draw
 function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawBackground();
+  // buildings
+  for(let b of buildings) drawBuilding(b);
+}
+draw();
 
-ctx.fillStyle="#4caf50"
-ctx.fillRect(0,0,canvas.width,canvas.height)
-
-for(let b of buildings){
-
-ctx.fillStyle=b.color
-ctx.fillRect(b.x,b.y,80,80)
-
-ctx.fillStyle="black"
-ctx.fillText(b.name,b.x+10,b.y+95)
-
+// rounded rect util
+function roundRect(ctx,x,y,w,h,r,fill){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+  if(fill) ctx.fill();
 }
 
-ctx.fillStyle="blue"
-ctx.fillRect(player.x,player.y,30,40)
-
+// color shading helper
+function shade(hex, percent) {
+  const f = parseInt(hex.slice(1),16), t = percent < 0 ? 0 : 255, p = Math.abs(percent)/100;
+  const R = f>>16, G = f>>8 & 0x00FF, B = f & 0x0000FF;
+  const nR = Math.round((t - R) * p) + R;
+  const nG = Math.round((t - G) * p) + G;
+  const nB = Math.round((t - B) * p) + B;
+  return '#' + (nR<<16 | nG<<8 | nB).toString(16).padStart(6,'0');
 }
 
-function loop(){
+/* ---------------------------
+   Hit testing & UI behavior
+   --------------------------- */
+const label = document.getElementById('label');
+const dialog = document.getElementById('dialog');
+const dlgTitle = document.getElementById('dlgTitle');
+const dlgSubtitle = document.getElementById('dlgSubtitle');
+const dlgText = document.getElementById('dlgText');
+const dlgIcon = document.getElementById('dlgIcon');
+const workshopArea = document.getElementById('workshopArea');
+const projectsWrap = document.getElementById('projects');
+const repoStatus = document.getElementById('repoStatus');
+const ghUserInput = document.getElementById('ghuser');
+const usernameSmall = document.getElementById('usernameSmall');
 
-update()
-draw()
-requestAnimationFrame(loop)
+canvas.addEventListener('mousemove', (e)=>{
+  const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  let hovered = null;
+  for(let b of buildings){
+    if(mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h){
+      hovered = b; break;
+    }
+  }
+  if(hovered){
+    label.style.display = 'block';
+    label.style.left = (hovered.x + hovered.w/2 - 40) + 'px';
+    label.style.top = (hovered.y - 36) + 'px';
+    label.textContent = hovered.name;
+  } else {
+    label.style.display = 'none';
+  }
+});
 
+canvas.addEventListener('click', (e)=>{
+  const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  for(let b of buildings){
+    if(mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h){
+      openDialog(b);
+      return;
+    }
+  }
+});
+
+function openDialog(b){
+  dialog.style.display = 'block';
+  dialog.setAttribute('aria-hidden', 'false');
+  dlgTitle.textContent = b.name;
+  dlgSubtitle.textContent = b.subtitle || '';
+  dlgText.textContent = `Click the buttons below to explore ${b.name}.`;
+  dlgIcon.src = makeTinyIcon(b.color);
+  // special content for workshop
+  if(b.id === 'workshop') {
+    workshopArea.style.display = 'block';
+    document.getElementById('dlgText').style.display = 'none';
+    usernameSmall.value = ghUserInput.value || 'schnoplet';
+    loadRepos(usernameSmall.value);
+  } else {
+    workshopArea.style.display = 'none';
+    document.getElementById('dlgText').style.display = 'block';
+  }
+  // scroll if needed (small screens)
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-loop()
+function closeDialog(){ dialog.style.display = 'none'; dialog.setAttribute('aria-hidden','true'); projectsWrap.innerHTML = ''; repoStatus.textContent = 'Loading repos…'; }
 
+// tiny generated icon (pixelated rectangle as data URL)
+function makeTinyIcon(hex){
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0,0,32,32);
+  g.fillStyle = shade(hex, -10); g.fillRect(4,4,24,24);
+  g.fillStyle = shade(hex, 10); g.fillRect(6,6,12,12);
+  return c.toDataURL();
+}
+
+/* ---------------------------
+   GitHub fetch & rendering
+   --------------------------- */
+
+const loadBtn = document.getElementById('loadGh');
+const reloadReposBtn = document.getElementById('reloadRepos');
+const nightToggle = document.getElementById('nightToggle');
+
+loadBtn.addEventListener('click', ()=> {
+  // pre-load all workshop if dialog open
+  if(dialog.style.display === 'block' && workshopArea.style.display === 'block'){
+    loadRepos(usernameSmall.value || ghUserInput.value || 'schnoplet');
+  } else {
+    // just set input - nothing else
+    ghUserInput.value = ghUserInput.value || 'schnoplet';
+    alert('GitHub username set. Click the Workshop building, then use "Refresh repos".');
+  }
+});
+
+reloadReposBtn.addEventListener('click', ()=> {
+  loadRepos(usernameSmall.value || ghUserInput.value || 'schnoplet');
+});
+
+nightToggle.addEventListener('click', ()=>{
+  if(nightToggle.textContent === 'Night'){ nightify(true); nightToggle.textContent = 'Day'; }
+  else { nightify(false); nightToggle.textContent = 'Night'; }
+});
+
+// fetch GitHub repos for username (public)
+async function loadRepos(username){
+  projectsWrap.innerHTML = '';
+  repoStatus.textContent = `Loading public repos for ${username}…`;
+  try{
+    const res = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=40&sort=updated`);
+    if(res.status === 404){ repoStatus.textContent = `User "${username}" not found.`; return; }
+    if(res.status === 403){ repoStatus.textContent = `API rate-limited. Try again later or add a token.`; return; }
+    const data = await res.json();
+    if(!Array.isArray(data) || data.length === 0){ repoStatus.textContent = `No public repos found for ${username}.`; return; }
+    repoStatus.textContent = `Showing ${Math.min(data.length, 30)} repos. Click one to open GitHub.`;
+    // sort by stargazers_count desc then updated
+    data.sort((a,b)=> (b.stargazers_count - a.stargazers_count) || (new Date(b.updated_at) - new Date(a.updated_at)));
+    // render up to 30
+    projectsWrap.innerHTML = '';
+    data.slice(0,30).forEach(repo=>{
+      const el = document.createElement('div'); el.className='proj';
+      el.innerHTML = `<h4>${escapeHtml(repo.name)}</h4>
+                      <p>${escapeHtml(repo.description || '—')}</p>
+                      <div class="meta"><span class="small">★ ${repo.stargazers_count}</span><span class="small">${new Date(repo.updated_at).toLocaleDateString()}</span></div>`;
+      el.addEventListener('click', ()=> window.open(repo.html_url, '_blank'));
+      projectsWrap.appendChild(el);
+    });
+  }catch(err){
+    repoStatus.textContent = 'Error loading repos. Check console.';
+    console.error(err);
+  }
+}
+
+// small helpers
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (m)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]); }
+
+/* ---------------------------
+   Night mode (tint)
+   --------------------------- */
+function nightify(enable){
+  if(enable){
+    // darken canvas by painting a semi-transparent overlay
+    ctx.fillStyle='rgba(5,10,20,0.45)';
+    ctx.fillRect(0,0,W,H);
+    // tint background slightly by CSS
+    document.body.style.background = 'linear-gradient(#051e0f, #02120c)';
+  }else{
+    document.body.style.background = 'linear-gradient(#183,#133)';
+  }
+  // redraw to reset overlays
+  draw();
+}
+
+/* ---------------------------
+   initial small glue
+   --------------------------- */
+usernameSmall.value = ghUserInput.value || 'schnoplet';
+document.getElementById('repoStatus').textContent = 'Open Workshop and click Refresh to load repos.';
+
+/* optional: keyboard 'Esc' closes dialog */
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape') closeDialog();
+});
 </script>
-
 </body>
 </html>

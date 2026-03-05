@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Schnoplet's Cozy Portfolio</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:#2f6f3e;
+font-family:monospace;
+}
+
+canvas{
+display:block;
+}
+
+#dialog{
+position:absolute;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+width:600px;
+background:#f7e7b6;
+border:6px solid #5c3a1e;
+border-radius:10px;
+padding:15px;
+display:none;
+box-shadow:0 0 20px rgba(0,0,0,0.4);
+}
+
+#dialog h2{
+margin-top:0;
+}
+
+button{
+margin-top:10px;
+background:#5c3a1e;
+color:white;
+border:none;
+padding:6px 12px;
+cursor:pointer;
+}
+
+button:hover{
+background:#7a4a25;
+}
+
+#title{
+position:absolute;
+top:20px;
+left:50%;
+transform:translateX(-50%);
+font-size:28px;
+color:white;
+text-shadow:2px 2px black;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="title">Schnoplet's Cozy Farm Portfolio</div>
+
+<canvas id="game"></canvas>
+
+<div id="dialog">
+<h2 id="dialogTitle"></h2>
+<p id="dialogText"></p>
+<button onclick="closeDialog()">Close</button>
+</div>
+
+<script>
+
+const canvas = document.getElementById("game")
+const ctx = canvas.getContext("2d")
+
+canvas.width = window.innerWidth
+canvas.height = window.innerHeight
+
+const tile = 64
+
+const player = {
+x:400,
+y:300,
+speed:4
+}
+
+const keys = {}
+
+document.addEventListener("keydown",e=>{
+keys[e.key.toLowerCase()] = true
+})
+
+document.addEventListener("keyup",e=>{
+keys[e.key.toLowerCase()] = false
+})
+
+const buildings = [
+
+{
+name:"House",
+x:200,
+y:200,
+color:"#c46b2d",
+title:"About Me",
+text:"Hey I'm Schnoplet. I build weird tech projects, games, and experiments."
+},
+
+{
+name:"Workshop",
+x:500,
+y:200,
+color:"#8a5cff",
+title:"Projects",
+text:"AI experiments, cozy games, CV2 tools, and random internet chaos."
+},
+
+{
+name:"Mailbox",
+x:800,
+y:300,
+color:"#ff5252",
+title:"Contact",
+text:"Discord: schnoplet\nEmail: schnoplet@email.com"
+},
+
+{
+name:"Garden",
+x:300,
+y:450,
+color:"#4caf50",
+title:"Skills",
+text:"Python, JS, game dev, AI projects, creative coding."
+},
+
+{
+name:"Coop",
+x:650,
+y:450,
+color:"#ffd54f",
+title:"Fun Facts",
+text:"I like rain jazz vibes, cozy pixel games, and building strange tech."
+}
+
+]
+
+function openDialog(title,text){
+
+document.getElementById("dialogTitle").innerText = title
+document.getElementById("dialogText").innerText = text
+document.getElementById("dialog").style.display="block"
+
+}
+
+function closeDialog(){
+document.getElementById("dialog").style.display="none"
+}
+
+canvas.addEventListener("click",()=>{
+
+for(let b of buildings){
+
+let dx = player.x - b.x
+let dy = player.y - b.y
+let dist = Math.sqrt(dx*dx + dy*dy)
+
+if(dist < 80){
+openDialog(b.title,b.text)
+}
+
+}
+
+})
+
+function update(){
+
+if(keys["w"]) player.y -= player.speed
+if(keys["s"]) player.y += player.speed
+if(keys["a"]) player.x -= player.speed
+if(keys["d"]) player.x += player.speed
+
+}
+
+function draw(){
+
+ctx.fillStyle="#4caf50"
+ctx.fillRect(0,0,canvas.width,canvas.height)
+
+for(let b of buildings){
+
+ctx.fillStyle=b.color
+ctx.fillRect(b.x,b.y,80,80)
+
+ctx.fillStyle="black"
+ctx.fillText(b.name,b.x+10,b.y+95)
+
+}
+
+ctx.fillStyle="blue"
+ctx.fillRect(player.x,player.y,30,40)
+
+}
+
+function loop(){
+
+update()
+draw()
+requestAnimationFrame(loop)
+
+}
+
+loop()
+
+</script>
+
+</body>
+</html>
